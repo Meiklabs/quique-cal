@@ -1,0 +1,9 @@
+{
+  "name": "quique-cal",
+  "deploy": {
+    "install": "npm ci --prefix web",
+    "build": "npm run build --prefix web",
+    "output_directory": "web/dist"
+  },
+  "spa_fallback": "/index.html"
+}
