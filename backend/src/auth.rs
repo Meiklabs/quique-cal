@@ -72,8 +72,11 @@ pub fn cookie_value(headers: &axum::http::HeaderMap, name: &str) -> Option<Strin
 }
 
 pub fn session_cookie(token: &str, max_age_secs: i64, secure: bool) -> String {
-    let mut cookie =
-        format!("{SESSION_COOKIE}={token}; HttpOnly; Path=/; SameSite=Lax; Max-Age={max_age_secs}");
+    // En HTTPS el frontend puede vivir en otro sitio (Amplify vs. contenedor): None permite enviarla con credentials.
+    let same_site = if secure { "None" } else { "Lax" };
+    let mut cookie = format!(
+        "{SESSION_COOKIE}={token}; HttpOnly; Path=/; SameSite={same_site}; Max-Age={max_age_secs}"
+    );
     if secure {
         cookie.push_str("; Secure");
     }
@@ -81,7 +84,8 @@ pub fn session_cookie(token: &str, max_age_secs: i64, secure: bool) -> String {
 }
 
 pub fn clear_cookie(secure: bool) -> String {
-    let mut cookie = format!("{SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0");
+    let same_site = if secure { "None" } else { "Lax" };
+    let mut cookie = format!("{SESSION_COOKIE}=; HttpOnly; Path=/; SameSite={same_site}; Max-Age=0");
     if secure {
         cookie.push_str("; Secure");
     }
@@ -118,4 +122,20 @@ pub async fn require_admin(
         timezone,
     });
     Ok(next.run(req).await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secure_cookie_allows_cross_site_requests() {
+        let cookie = session_cookie("tok", 60, true);
+        assert!(cookie.contains("SameSite=None"));
+        assert!(cookie.contains("; Secure"));
+        let cleared = clear_cookie(true);
+        assert!(cleared.contains("SameSite=None"));
+        assert!(cleared.contains("; Secure"));
+        assert!(session_cookie("tok", 60, false).contains("SameSite=Lax"));
+    }
 }
