@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: quique
+      POSTGRES_PASSWORD: quique
+      POSTGRES_DB: quique_cal
+    ports:
+      - "127.0.0.1:55496:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quique -d quique_cal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql://quique:quique@db:5432/quique_cal
+      PORT: 8080
+      APP_URL: http://localhost:3000
+      COOKIE_SECURE: "false"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
+      ADMIN_NAME: ${ADMIN_NAME:-Quique}
+      ADMIN_TIMEZONE: ${ADMIN_TIMEZONE:-Europe/Madrid}
+      MAIL_FROM: "Quique Cal <no-reply@example.com>"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  db_data:

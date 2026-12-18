@@ -1,0 +1,7 @@
+backend/target/
+backend/.env
+web/node_modules/
+web/dist/
+web/.env
+.env
+.DS_Store
